@@ -5,10 +5,10 @@
   "repo": "GetLostIn/CTR-NitroFueled-PC",
   "inputs": [
     {
-      "id": "base",
+      "id": "game",
       "label": "Your base game: the decrypted dump folder of Crash Team Racing Nitro-Fueled, CUSA13795 (USA) or CUSA14876 (Europe), version 1.00.",
       "role": "game",
-      "formats": [{ "type": "folder" }]
+      "formats": [{ "type": "folder", "requires": ["update"] }]
     },
     {
       "id": "update",
@@ -21,11 +21,13 @@
     "program": ["python/python.exe"],
     "args": [
       "-X", "utf8", "tools/merge_update.py",
-      "{input:base}", "{input:update}", "{install}/CUSA13795-1.21",
-      "--progress", "--check"
+      "--game={input:game}", "--update={input:update}",
+      "--done={install}/CUSA13795-1.21.done", "--progress", "--check",
+      "{install}/CUSA13795-1.21"
     ],
     "label": "Merging the 1.21 update over the base game",
-    "timeout": 3600
+    "done": ["{install}/CUSA13795-1.21.done"],
+    "keeps_copy": true
   },
   "start": {
     "program": ["python/python.exe"],
@@ -64,6 +66,7 @@
   ],
   "saves": ["{install}/user/savedata", "{install}/user/trophies", "{install}/bbport.ini"],
   "folders": {
+    "game": [{ "path": "{install}/CUSA13795-1.21" }],
     "saves": [{ "path": "{install}/user/savedata" }],
     "logs": [{ "path": "{install}" }]
   },

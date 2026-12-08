@@ -116,7 +116,9 @@ own dumps. `packaging/windows/portable/recomplauncher.json` goes to the top of t
 - Easy Setup: two folder inputs (the base game and the 1.21 update). Its setup step runs
   `tools/merge_update.py --progress --check` with the bundled Python: the same hard-link merge as the
   launcher's *Prepare the game*, into `CUSA13795-1.21` in the install folder (copied, not linked, when
-  the dumps are on another drive), then the check `run.py` makes at every start.
+  the dumps are on another drive), then the check `run.py` makes at every start. It writes
+  `CUSA13795-1.21.done` when it finishes; RecompLauncher runs the step again after every new
+  release, and with that file there it merges nothing, so the player's dumps aren't needed again.
 - Start: `run.py` with the bundled Python and `BB_GAME_DIR` pointing at that folder.
 - Settings: the `bbport.ini` keys the launcher's Settings tab writes (resolution, aspect and output,
   upscaling, frame generation, FPS limit, fullscreen, MSAA, FPS counter).
