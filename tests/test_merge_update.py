@@ -98,7 +98,10 @@ class MergeUpdateTests(unittest.TestCase):
             self.assertTrue(done.is_file())
             self.assertEqual((out / 'eboot.bin').read_text(), 'patch')
             # The same folders, or none (the player's copy is gone, or its paths left empty): nothing to do.
-            for options in ((f'--game={tmp / "base"}', f'--update={tmp / "patch"}'), (), ('--game=', '--update=')):
+            # Without the base game (a launcher leaves it out once the copy is gone), the update alone
+            # changes nothing either.
+            for options in ((f'--game={tmp / "base"}', f'--update={tmp / "patch"}'), (), ('--game=', '--update='),
+                            (f'--update={tmp / "patch"}',), ('--game=', f'--update={tmp / "patch"}')):
                 again = run(*options)
                 self.assertEqual(again.returncode, 0)
                 self.assertIn('progress 1.00 Already set up', again.stdout)

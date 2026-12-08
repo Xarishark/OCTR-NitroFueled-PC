@@ -20,7 +20,7 @@ runs scripts/game_check.py on the merged folder and fails with its one-line reas
 is not one this port runs. --game=<base> and --update=<update> stand in for the first two
 arguments. --done=<file> is written once the merge (and the check) finished, and removed before a
 merge starts; while it is there and the merged folder has its eboot.bin, a run given the same two
-folders, or none, merges nothing and reports the game as already set up:
+folders, or no base game, merges nothing and reports the game as already set up:
 
     python tools/merge_update.py --game=<base> --update=<update> --done=<file> <merged folder>
 """
@@ -121,7 +121,7 @@ def main():
     a.update = a.update or (Path(a.update_dir) if a.update_dir else None)
     sources = f'{a.base and a.base.resolve()}\n{a.update and a.update.resolve()}\n'
     if a.done and a.done.is_file() and (a.out / 'eboot.bin').is_file() and (
-            a.base is None and a.update is None or a.done.read_text(encoding='utf-8') == sources):
+            a.base is None or a.done.read_text(encoding='utf-8') == sources):
         if a.progress:
             progress(1, 'Already set up')
         print(f'{a.out} is already merged')
