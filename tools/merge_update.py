@@ -110,14 +110,15 @@ def main():
     p.add_argument('base', type=Path, nargs='?')
     p.add_argument('update', type=Path, nargs='?')
     p.add_argument('out', type=Path)
-    p.add_argument('--game', type=Path, dest='game', help='the base game folder (instead of the first argument)')
-    p.add_argument('--update', type=Path, dest='update_dir', help='the update folder (instead of the second argument)')
+    p.add_argument('--game', dest='game', help='the base game folder (instead of the first argument)')
+    p.add_argument('--update', dest='update_dir', help='the update folder (instead of the second argument)')
     p.add_argument('--done', type=Path, help='written once the merge finished; with it, an unchanged rerun merges nothing')
     p.add_argument('--progress', action='store_true', help='print "progress 0.4 text" lines')
     p.add_argument('--check', action='store_true', help='fail unless the merged folder is a supported game')
     a = p.parse_args()
-    a.base = a.base or a.game
-    a.update = a.update or a.update_dir
+    # An empty --game= or --update= (a launcher leaving the path out) counts as not given.
+    a.base = a.base or (Path(a.game) if a.game else None)
+    a.update = a.update or (Path(a.update_dir) if a.update_dir else None)
     sources = f'{a.base and a.base.resolve()}\n{a.update and a.update.resolve()}\n'
     if a.done and a.done.is_file() and (a.out / 'eboot.bin').is_file() and (
             a.base is None and a.update is None or a.done.read_text(encoding='utf-8') == sources):
