@@ -8,13 +8,15 @@
       "id": "game",
       "label": "Your base game: the decrypted dump folder of Crash Team Racing Nitro-Fueled, CUSA13795 (USA) or CUSA14876 (Europe), version 1.00.",
       "role": "game",
-      "formats": [{ "type": "folder", "requires": ["update"] }]
+      "formats": [{ "type": "folder", "requires": ["update"] }],
+      "check": { "ids": ["CUSA13795", "CUSA14876"] }
     },
     {
       "id": "update",
       "label": "Your 1.21 update: the decrypted dump folder of its update (CUSA13795-patch or CUSA14876-patch). Both builds of 1.21 work.",
       "role": "update",
-      "formats": [{ "type": "folder" }]
+      "formats": [{ "type": "folder" }],
+      "check": { "ids": ["CUSA13795", "CUSA14876"] }
     }
   ],
   "prepare": {
