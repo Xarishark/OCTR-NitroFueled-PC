@@ -79,6 +79,35 @@ class MergeUpdateTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('Unsupported game files', result.stderr)
 
+    def test_done_file_skips_an_unchanged_rerun(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for name in ('base', 'patch'):
+                write(tmp / name / 'eboot.bin', name)
+                write(tmp / name / 'sce_sys/param.sfo')
+            out, done = tmp / 'out', tmp / 'out.done'
+
+            def run(*options):
+                return subprocess.run([sys.executable, str(ROOT / 'tools/merge_update.py'), *options,
+                                       f'--done={done}', '--progress', str(out)], capture_output=True, text=True)
+            # Nothing merged yet: the two folders are needed.
+            self.assertNotEqual(run().returncode, 0)
+            self.assertFalse(done.exists())
+            first = run(f'--game={tmp / "base"}', f'--update={tmp / "patch"}')
+            self.assertEqual(first.returncode, 0)
+            self.assertTrue(done.is_file())
+            self.assertEqual((out / 'eboot.bin').read_text(), 'patch')
+            # The same folders, or none (the player's copy is gone): nothing to do.
+            for options in ((f'--game={tmp / "base"}', f'--update={tmp / "patch"}'), ()):
+                again = run(*options)
+                self.assertEqual(again.returncode, 0)
+                self.assertIn('progress 1.00 Already set up', again.stdout)
+            # The merged folder is gone: merged again.
+            (out / 'eboot.bin').unlink()
+            self.assertNotEqual(run().returncode, 0)
+            self.assertEqual(run(f'--game={tmp / "base"}', f'--update={tmp / "patch"}').returncode, 0)
+            self.assertEqual((out / 'eboot.bin').read_text(), 'patch')
+
     def test_not_a_game(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

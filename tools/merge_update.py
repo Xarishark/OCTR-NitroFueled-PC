@@ -14,10 +14,15 @@ Dumps extracted with PS4 PKG Tool keep the files in Image0/ and the sce_sys file
 folder is read in that layout and merged into the usual one (Image0/* at the root, Sc0/* in
 sce_sys/), as the launcher does.
 
-Two options for launchers that run this as a setup step (RecompLauncher's `prepare`), both off by
+Options for launchers that run this as a setup step (RecompLauncher's `prepare`), all off by
 default: --progress prints `progress <0 to 1> <text>` lines as the files are merged, and --check
 runs scripts/game_check.py on the merged folder and fails with its one-line reason when the game
-is not one this port runs.
+is not one this port runs. --game=<base> and --update=<update> stand in for the first two
+arguments. --done=<file> is written once the merge (and the check) finished, and removed before a
+merge starts; while it is there and the merged folder has its eboot.bin, a run given the same two
+folders, or none, merges nothing and reports the game as already set up:
+
+    python tools/merge_update.py --game=<base> --update=<update> --done=<file> <merged folder>
 """
 import argparse
 import os
@@ -102,12 +107,28 @@ def check_game(out):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('base', type=Path)
-    p.add_argument('update', type=Path)
+    p.add_argument('base', type=Path, nargs='?')
+    p.add_argument('update', type=Path, nargs='?')
     p.add_argument('out', type=Path)
+    p.add_argument('--game', type=Path, dest='game', help='the base game folder (instead of the first argument)')
+    p.add_argument('--update', type=Path, dest='update_dir', help='the update folder (instead of the second argument)')
+    p.add_argument('--done', type=Path, help='written once the merge finished; with it, an unchanged rerun merges nothing')
     p.add_argument('--progress', action='store_true', help='print "progress 0.4 text" lines')
     p.add_argument('--check', action='store_true', help='fail unless the merged folder is a supported game')
     a = p.parse_args()
+    a.base = a.base or a.game
+    a.update = a.update or a.update_dir
+    sources = f'{a.base and a.base.resolve()}\n{a.update and a.update.resolve()}\n'
+    if a.done and a.done.is_file() and (a.out / 'eboot.bin').is_file() and (
+            a.base is None and a.update is None or a.done.read_text(encoding='utf-8') == sources):
+        if a.progress:
+            progress(1, 'Already set up')
+        print(f'{a.out} is already merged')
+        return
+    if a.base is None or a.update is None:
+        sys.exit('Pick the base game folder and the 1.21 update folder')
+    if a.done:
+        a.done.unlink(missing_ok=True)
     trees = {}
     for folder in (a.base, a.update):
         trees[folder] = layout(folder)
@@ -130,6 +151,8 @@ def main():
         progress(0.95, 'Checking the game files')
     if a.check:
         check_game(a.out)
+    if a.done:
+        a.done.write_text(sources, encoding='utf-8')
     if a.progress:
         progress(1, 'Game files ready')
     print(f'Merged {a.update} over {a.base} into {a.out}: {counts["linked"]} files linked, '
